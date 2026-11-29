@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Campo from '../components/Campo'
+import CasillaWhatsapp from '../components/CasillaWhatsapp'
 import { HABITACIONES } from '../lib/habitaciones'
 import { getSupabase } from '../lib/supabase'
 
@@ -33,6 +34,7 @@ export default function NuevoHuespedAdmin() {
   const [mesesAcuerdo, setMesesAcuerdo] = useState('')
   const [numeroWhatsapp, setNumeroWhatsapp] = useState('')
   const [enviarInvitacion, setEnviarInvitacion] = useState(false)
+  const [aceptaWhatsapp, setAceptaWhatsapp] = useState(false)
 
   const [habitacionesDisponibles, setHabitacionesDisponibles] = useState<string[]>([])
   const [cargandoHabitaciones, setCargandoHabitaciones] = useState(true)
@@ -73,6 +75,7 @@ export default function NuevoHuespedAdmin() {
         fechaIngreso,
         mesesAcuerdo: meses,
         numeroWhatsapp: numeroWhatsapp.trim(),
+        aceptaWhatsapp,
         enviarInvitacion,
       },
     })
@@ -101,6 +104,7 @@ export default function NuevoHuespedAdmin() {
     setMesesAcuerdo('')
     setNumeroWhatsapp('')
     setEnviarInvitacion(false)
+    setAceptaWhatsapp(false)
     setCargandoHabitaciones(true)
     cargarHabitaciones()
   }
@@ -201,6 +205,7 @@ export default function NuevoHuespedAdmin() {
           onCambio={setNumeroWhatsapp}
           opcional
         />
+        <CasillaWhatsapp marcada={aceptaWhatsapp} onCambio={setAceptaWhatsapp} paraAdmin />
 
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input

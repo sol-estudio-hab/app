@@ -6,9 +6,22 @@
 // nombre de la plantilla aprobada en Meta Business Manager.
 //
 // Requiere los secrets: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID.
+// Sin ellos no se intenta enviar nada (ver whatsappConfigurado).
 
-const WHATSAPP_TOKEN = Deno.env.get('WHATSAPP_TOKEN')!
-const WHATSAPP_PHONE_NUMBER_ID = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')!
+import { normalizarNumeroWhatsapp } from './whatsapp-formato.ts'
+
+/**
+ * Versión de la Graph API de Meta. Cada versión vence ~2 años después de publicarse:
+ * revisar https://developers.facebook.com/docs/graph-api/changelog/versions
+ */
+const VERSION_API = 'v26.0'
+
+const WHATSAPP_TOKEN = Deno.env.get('WHATSAPP_TOKEN')
+const WHATSAPP_PHONE_NUMBER_ID = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')
+
+export function whatsappConfigurado(): boolean {
+  return Boolean(WHATSAPP_TOKEN && WHATSAPP_PHONE_NUMBER_ID)
+}
 
 interface EnvioWhatsapp {
   /** Número tal como lo guardó el huésped (con o sin indicativo de país). */
@@ -20,18 +33,13 @@ interface EnvioWhatsapp {
   parametros?: string[]
 }
 
-/**
- * Normaliza un número de WhatsApp al formato que espera la Cloud API
- * (indicativo de país + número, sin espacios/guiones/"+"). Si el huésped
- * no incluyó el indicativo (los celulares colombianos tienen 10 dígitos
- * sin él), se le agrega el de Colombia (57) para que el envío no falle.
- */
-export function normalizarNumeroWhatsapp(numero: string): string {
-  const soloDigitos = numero.replace(/\D/g, '')
-  return soloDigitos.length === 10 ? `57${soloDigitos}` : soloDigitos
-}
+export type ResultadoWhatsapp = { ok: true } | { ok: false; error: string }
 
-export async function enviarWhatsapp(envio: EnvioWhatsapp, intentos = 2): Promise<boolean> {
+const MAX_ERROR = 500
+
+export async function enviarWhatsapp(envio: EnvioWhatsapp, intentos = 2): Promise<ResultadoWhatsapp> {
+  if (!whatsappConfigurado()) return { ok: false, error: 'WhatsApp no está configurado.' }
+
   const body = {
     messaging_product: 'whatsapp',
     to: normalizarNumeroWhatsapp(envio.to),
@@ -52,20 +60,31 @@ export async function enviarWhatsapp(envio: EnvioWhatsapp, intentos = 2): Promis
     },
   }
 
+  let ultimoError = 'Error desconocido'
   for (let intento = 1; intento <= intentos; intento++) {
-    const respuesta = await fetch(
-      `https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${WHATSAPP_TOKEN}`,
-          'Content-Type': 'application/json',
+    try {
+      const respuesta = await fetch(
+        `https://graph.facebook.com/${VERSION_API}/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${WHATSAPP_TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
         },
-        body: JSON.stringify(body),
-      },
-    )
-    if (respuesta.ok) return true
-    console.error(`Intento ${intento} de envío de WhatsApp falló:`, await respuesta.text())
+      )
+      if (respuesta.ok) return { ok: true }
+      ultimoError = `HTTP ${respuesta.status}: ${(await respuesta.text()).slice(0, MAX_ERROR)}`
+      console.error(`Intento ${intento} de envío de WhatsApp falló:`, ultimoError)
+      // Un error del pedido (número o plantilla inválidos) no se arregla reintentando.
+      if (respuesta.status < 500 && respuesta.status !== 429) break
+    } catch (excepcion) {
+      // Sin respuesta no se sabe si Meta lo recibió: no se reintenta para no duplicar.
+      ultimoError = `Sin respuesta de Meta: ${String(excepcion).slice(0, MAX_ERROR)}`
+      console.error(ultimoError)
+      break
+    }
   }
-  return false
+  return { ok: false, error: ultimoError }
 }

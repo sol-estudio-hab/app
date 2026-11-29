@@ -40,6 +40,7 @@ interface Solicitud {
   fechaIngreso?: string
   mesesAcuerdo?: number
   numeroWhatsapp?: string
+  aceptaWhatsapp?: boolean
   enviarInvitacion?: boolean
 }
 
@@ -109,6 +110,7 @@ Deno.serve(async (req) => {
       meses_acuerdo: meses,
     }
     if (numeroWhatsapp) metadatos.numero_whatsapp = numeroWhatsapp
+    if (numeroWhatsapp && cuerpo.aceptaWhatsapp === true) metadatos.acepta_whatsapp = 'true'
 
     const { data: creado, error: errorCrear } = await supabase.auth.admin.createUser({
       email: correo,

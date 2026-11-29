@@ -7,6 +7,8 @@ export interface Huesped {
   nombres: string
   numero_habitacion: string
   numero_whatsapp: string | null
+  acepta_whatsapp: boolean
+  acepta_whatsapp_en: string | null
   activo: boolean
   archivado: boolean
   archivado_en: string | null

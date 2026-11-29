@@ -393,45 +393,76 @@ misma programación con marcadores.
 
 ## Avisos por WhatsApp (opcional)
 
-Además de correo y push, `cron-aviso-basura` y `cron-recordatorios-pago` (a los +10 días) pueden
-avisar por **WhatsApp** a los huéspedes que tengan un número registrado (campo "Número de
-WhatsApp", editable por el huésped en Mi Perfil o por el admin en el detalle de huésped). Mientras
-no se configuren los secrets de abajo, este canal simplemente no se activa — el resto de la app
-sigue funcionando igual.
+Además de correo y push, `cron-aviso-basura` y `cron-recordatorios-pago` (a los +10 días) avisan por
+**WhatsApp** a los huéspedes que tengan **número registrado y hayan autorizado** recibirlos. Sin los
+secrets de abajo no se intenta ni se registra ningún envío; el resto de la app sigue igual.
+
+### Esquema de dos números
+
+- **Número nuevo (solo avisos):** se registra en la API de Meta. No se usa en la app de WhatsApp de
+  un celular y **no se leen respuestas** en él (no hay webhook).
+- **Número actual (conversaciones):** sigue en el celular como siempre. Las plantillas llevan en el pie
+  "Para responder, escríbenos al <número actual>".
+
+### Autorización del huésped (obligatoria)
+
+Meta exige que el destinatario autorice. La casilla (nunca marcada por defecto) está en el registro y
+en **Mi perfil**; el admin puede registrarla en el detalle del huésped y en "Nuevo huésped" si el
+huésped la dio por otro medio. Se guarda en `huespedes.acepta_whatsapp` y su fecha en
+`acepta_whatsapp_en` (la pone la base de datos). Los huéspedes que ya existían quedan sin autorizar.
+
+### Resultado de cada envío
+
+La fila de `notificaciones` (canal `whatsapp`) se crea **antes** de enviar: es el candado contra
+duplicados. Después queda en `resultado` = `enviado` o `fallido`, con el motivo en `detalle_error`.
+No hay cola de reintentos: lo que falla no se acumula. "enviado" significa que Meta aceptó el mensaje,
+no que se haya entregado o leído.
+
+```sql
+select enviado_en, tipo, resultado, detalle_error
+from notificaciones where canal = 'whatsapp' order by enviado_en desc limit 20;
+```
 
 ### Qué se necesita del lado de Meta (no se puede hacer por código, requiere tu propia cuenta)
 
-1. Cuenta de **Meta Business Manager** + una app de **WhatsApp Business Platform** en
+1. Portafolio comercial en Meta Business + una app con **WhatsApp** en
    [developers.facebook.com](https://developers.facebook.com/).
-2. Un número de teléfono para registrar (una SIM prepago colombiana de Claro, Movistar o Tigo
-   sirve — evita WOM, que sí exige recargar cada 30 días). El saldo no vence en esas operadoras,
-   así que basta con una recarga inicial.
-3. Verificar el negocio en Meta (necesario para levantar los límites de envío).
-4. Crear y enviar a aprobación **2 plantillas** (categoría *Utility*, la más barata). Al crear cada
-   una, en la sección de **Botones** agrega un botón de tipo **"Visitar sitio web"** (URL estática,
-   no dinámica) apuntando a `https://pagos.solestudiohab.com/` — así el huésped tiene un botón
-   directo para ir a la app, sin que el código tenga que enviarlo aparte (el botón queda fijo en la
-   plantilla ya aprobada):
-   - `aviso_basura` — mismo texto que la plantilla de correo (ver
-     [cron-aviso-basura/index.ts](supabase/functions/cron-aviso-basura/index.ts)), sin variables.
-   - `recordatorio_pago_10dias` — con 3 variables en el cuerpo: `{{1}}` nombre del huésped,
-     `{{2}}` número de habitación, `{{3}}` mes en mora. Ejemplo de texto:
+2. La SIM del número nuevo (no puede estar en uso en WhatsApp ni WhatsApp Business). Mantenla activa
+   con recargas para poder volver a verificarla y que el operador no la reasigne.
+3. [Registrar el número](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/registration):
+   agregarlo en WhatsApp Manager con nombre visible "Sol Estudio HAB", verificarlo por SMS o llamada y
+   activarlo con la llamada `/register` de la API (PIN de 6 dígitos).
+4. Agregar un método de pago (las plantillas se cobran por mensaje).
+5. Generar un **token permanente** (usuario del sistema) con `business_management`,
+   `whatsapp_business_messaging` y `whatsapp_business_management`, y copiar el **Phone Number ID**.
+6. Crear y enviar a aprobación **2 plantillas**, categoría *Utility*, idioma **Español (es)**, con un
+   botón "Visitar sitio web" (URL estática) a `https://pagos.solestudiohab.com/` y el pie de respuesta:
+   - `aviso_basura` — sin variables. Debe ser solo informativo (un tono persuasivo la vuelve
+     *Marketing*, más cara):
+     > Hoy corresponde sacar la basura. La recolección se realiza los martes, jueves y sábados en la
+     > mañana, especialmente para los residuos generados en la cocina.
+   - `recordatorio_pago_10dias` — `{{1}}` nombre, `{{2}}` habitación, `{{3}}` mes (llega como
+     "Octubre 2026"):
      > Hola {{1}}, el pago de la habitación {{2}} correspondiente a {{3}} sigue sin comprobante
      > después de 10 días. Por favor regulariza tu pago o sube el comprobante en la app.
-5. Con la app ya verificada, generar un **token de acceso permanente** (System User token) y
-   copiar el **Phone Number ID**.
 
-Si cambias los nombres de las plantillas al aprobarlas, actualiza el `template:` correspondiente en
-`cron-aviso-basura/index.ts` y `cron-recordatorios-pago/index.ts` antes de desplegar.
+Si cambias los nombres de las plantillas, actualiza el `template:` en `cron-aviso-basura/index.ts` y
+`cron-recordatorios-pago/index.ts`. La versión de la API está en
+[whatsapp.ts](supabase/functions/_shared/whatsapp.ts) (`VERSION_API`); cada versión vence unos 2 años
+después de publicarse.
 
 ### Configurar y desplegar
 
+La migración `0020` va **antes** de las funciones (usan las columnas nuevas):
+
 ```bash
+npx supabase@latest db query --file supabase/migrations/0020_whatsapp_resultado_consentimiento.sql --linked
+supabase functions deploy cron-aviso-basura
+supabase functions deploy cron-recordatorios-pago
+supabase functions deploy crear-huesped-admin
 supabase secrets set \
   WHATSAPP_TOKEN=<token permanente de Meta> \
   WHATSAPP_PHONE_NUMBER_ID=<phone number id de Meta>
-supabase functions deploy cron-aviso-basura
-supabase functions deploy cron-recordatorios-pago
 ```
 
 ## Reportes y respaldo (Fase 5)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import CasillaWhatsapp from '../components/CasillaWhatsapp'
 import EstadoPagoBadge from '../components/EstadoPagoBadge'
 import {
   TAMANO_MAXIMO_BYTES,
@@ -42,6 +43,7 @@ export default function DetalleHuespedAdmin() {
   const [nombres, setNombres] = useState('')
   const [numeroHabitacion, setNumeroHabitacion] = useState('')
   const [numeroWhatsapp, setNumeroWhatsapp] = useState('')
+  const [aceptaWhatsapp, setAceptaWhatsapp] = useState(false)
   const [activo, setActivo] = useState(true)
   const [fechaIngreso, setFechaIngreso] = useState('')
   const [mesesAcuerdo, setMesesAcuerdo] = useState('')
@@ -87,6 +89,7 @@ export default function DetalleHuespedAdmin() {
       setNombres(h.nombres)
       setNumeroHabitacion(h.numero_habitacion)
       setNumeroWhatsapp(h.numero_whatsapp ?? '')
+      setAceptaWhatsapp(h.acepta_whatsapp)
       setActivo(h.activo)
       const contratosRes = await supabase
         .from('contratos')
@@ -175,6 +178,7 @@ export default function DetalleHuespedAdmin() {
         nombres,
         numero_habitacion: numeroHabitacion,
         numero_whatsapp: numeroWhatsapp.trim() || null,
+        acepta_whatsapp: aceptaWhatsapp,
         activo,
       })
       .eq('id', huesped.id)
@@ -818,6 +822,15 @@ export default function DetalleHuespedAdmin() {
             </label>
           </>
         )}
+
+        <div className="sm:col-span-2">
+          <CasillaWhatsapp marcada={aceptaWhatsapp} onCambio={setAceptaWhatsapp} paraAdmin />
+          {huesped.acepta_whatsapp && huesped.acepta_whatsapp_en && (
+            <p className="mt-1 text-xs text-slate-500">
+              Autorizado el {new Date(huesped.acepta_whatsapp_en).toLocaleDateString('es')}.
+            </p>
+          )}
+        </div>
 
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700 sm:col-span-2">
           <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import CasillaWhatsapp from '../components/CasillaWhatsapp'
 import { useAuth } from '../context/AuthContext'
 import { diaDePago, mesesTranscurridos } from '../lib/fechas'
 import { getSupabase } from '../lib/supabase'
@@ -12,6 +13,7 @@ export default function MiPerfil() {
   const [nombres, setNombres] = useState(huesped?.nombres ?? '')
   const [numeroWhatsapp, setNumeroWhatsapp] = useState(huesped?.numero_whatsapp ?? '')
   const [guardando, setGuardando] = useState(false)
+  const [guardandoAutorizacion, setGuardandoAutorizacion] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [contratos, setContratos] = useState<Contrato[]>([])
 
@@ -73,6 +75,18 @@ export default function MiPerfil() {
     }
     await recargarPerfil()
     setEditando(false)
+  }
+
+  async function cambiarAutorizacionWhatsapp(acepta: boolean) {
+    setError(null)
+    setGuardandoAutorizacion(true)
+    const { error: errorGuardar } = await getSupabase()
+      .from('huespedes')
+      .update({ acepta_whatsapp: acepta })
+      .eq('id', huesped!.id)
+    if (errorGuardar) setError('No se pudo guardar tu autorización. Intenta de nuevo.')
+    else await recargarPerfil()
+    setGuardandoAutorizacion(false)
   }
 
   return (
@@ -150,6 +164,20 @@ export default function MiPerfil() {
         <Fila etiqueta="Habitación" valor={huesped.numero_habitacion} />
         <Fila etiqueta="Estado de la cuenta" valor={huesped.activo ? 'Activa' : 'Inactiva'} />
       </dl>
+
+      <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="mb-2 text-sm font-semibold text-slate-900">Avisos por WhatsApp</h2>
+        <CasillaWhatsapp
+          marcada={huesped.acepta_whatsapp}
+          onCambio={cambiarAutorizacionWhatsapp}
+          disabled={guardandoAutorizacion}
+        />
+        {!huesped.numero_whatsapp && (
+          <p className="mt-2 text-xs text-amber-600">
+            Registra tu número de WhatsApp para poder recibirlos.
+          </p>
+        )}
+      </div>
 
       {acuerdoActivo ? (
         <>

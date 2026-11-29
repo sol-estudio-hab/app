@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Campo from '../components/Campo'
+import CasillaWhatsapp from '../components/CasillaWhatsapp'
 import { useAuth } from '../context/AuthContext'
 import { HABITACIONES } from '../lib/habitaciones'
 import { getSupabase } from '../lib/supabase'
@@ -18,6 +19,7 @@ export default function Registro() {
   const [fechaIngreso, setFechaIngreso] = useState('')
   const [mesesAcuerdo, setMesesAcuerdo] = useState('')
   const [numeroWhatsapp, setNumeroWhatsapp] = useState('')
+  const [aceptaWhatsapp, setAceptaWhatsapp] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
@@ -73,6 +75,7 @@ export default function Registro() {
       fechaIngreso,
       mesesAcuerdo: Number(mesesAcuerdo),
       numeroWhatsapp: numeroWhatsapp.trim(),
+      aceptaWhatsapp,
     })
     setEnviando(false)
     if (errorRegistro) {
@@ -170,6 +173,7 @@ export default function Registro() {
           valor={numeroWhatsapp}
           onCambio={setNumeroWhatsapp}
         />
+        <CasillaWhatsapp marcada={aceptaWhatsapp} onCambio={setAceptaWhatsapp} />
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -211,6 +215,7 @@ export default function Registro() {
               {numeroWhatsapp.trim() && (
                 <FilaConfirmacion etiqueta="WhatsApp" valor={numeroWhatsapp.trim()} />
               )}
+              <FilaConfirmacion etiqueta="Avisos por WhatsApp" valor={aceptaWhatsapp ? 'Sí' : 'No'} />
             </dl>
 
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}

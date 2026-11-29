@@ -15,6 +15,7 @@ interface DatosRegistro {
   fechaIngreso: string
   mesesAcuerdo: number
   numeroWhatsapp: string
+  aceptaWhatsapp: boolean
 }
 
 interface EstadoAuth {
@@ -128,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           fecha_ingreso: datos.fechaIngreso,
           meses_acuerdo: datos.mesesAcuerdo,
           numero_whatsapp: datos.numeroWhatsapp,
+          acepta_whatsapp: datos.aceptaWhatsapp ? 'true' : 'false',
         },
       },
     })

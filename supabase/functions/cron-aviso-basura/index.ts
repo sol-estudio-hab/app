@@ -12,7 +12,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { enviarCorreo } from '../_shared/correo.ts'
 import { enviarPushAHuesped } from '../_shared/push.ts'
-import { enviarWhatsapp } from '../_shared/whatsapp.ts'
+import { enviarWhatsappRegistrado } from '../_shared/whatsapp-registro.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
   // un acuerdo de convivencia vigente.
   const { data: acuerdosData, error } = await supabase
     .from('acuerdos')
-    .select('huespedes!inner(id, correo, numero_whatsapp, activo)')
+    .select('huespedes!inner(id, correo, numero_whatsapp, acepta_whatsapp, activo)')
     .eq('estado', 'activo')
     .eq('huespedes.activo', true)
 
@@ -77,11 +77,14 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: error.message }), { status: 500 })
   }
 
-  const huespedes = ((acuerdosData ?? []) as unknown as { huespedes: { id: string; correo: string; numero_whatsapp: string | null } }[]).map(
-    (a) => a.huespedes,
-  )
+  const huespedes = (
+    (acuerdosData ?? []) as unknown as {
+      huespedes: { id: string; correo: string; numero_whatsapp: string | null; acepta_whatsapp: boolean }
+    }[]
+  ).map((a) => a.huespedes)
 
   let enviados = 0
+  const whatsapp = { enviado: 0, fallido: 0, omitido: 0 }
   for (const huesped of huespedes) {
     await supabase
       .from('notificaciones')
@@ -112,21 +115,17 @@ Deno.serve(async (req) => {
       })
     }
 
-    if (huesped.numero_whatsapp) {
-      const claimWhatsapp = await supabase
-        .from('notificaciones')
-        .insert({ huesped_id: huesped.id, tipo: 'aviso_basura', canal: 'whatsapp', mes_referencia: null })
-        .select('id')
-        .single()
-      if (!claimWhatsapp.error) {
-        // "aviso_basura" debe coincidir exactamente con el nombre de la
-        // plantilla aprobada en Meta Business Manager (ver README).
-        await enviarWhatsapp({ to: huesped.numero_whatsapp, template: 'aviso_basura' })
-      }
-    }
+    // "aviso_basura" debe coincidir exactamente con el nombre de la plantilla
+    // aprobada en Meta Business Manager (ver README).
+    const estado = await enviarWhatsappRegistrado(supabase, huesped, {
+      tipo: 'aviso_basura',
+      mesReferencia: null,
+      template: 'aviso_basura',
+    })
+    whatsapp[estado]++
 
     enviados++
   }
 
-  return new Response(JSON.stringify({ enviados }), { status: 200 })
+  return new Response(JSON.stringify({ enviados, whatsapp }), { status: 200 })
 })

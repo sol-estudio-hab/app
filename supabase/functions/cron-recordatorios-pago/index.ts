@@ -5,7 +5,7 @@
 //   - día de pago + 2 días  → notificación "recordatorio" (correo + push)
 //   - día de pago + 6 días  → notificación "mora" (correo + push)
 //   - día de pago + 10 días → notificación "mora_whatsapp" (solo WhatsApp,
-//     si el huésped tiene número registrado)
+//     si el huésped tiene número registrado y autorizó recibirlos)
 // Además, si ya se cumplieron los meses del acuerdo, lo marca como
 // finalizado, desactiva al huésped y envía el aviso de fin de acuerdo.
 //
@@ -16,7 +16,8 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { enviarCorreo } from '../_shared/correo.ts'
 import { enviarPushAHuesped } from '../_shared/push.ts'
-import { enviarWhatsapp } from '../_shared/whatsapp.ts'
+import { enviarWhatsappRegistrado } from '../_shared/whatsapp-registro.ts'
+import { nombreMes } from '../_shared/whatsapp-formato.ts'
 import { fechaFinAcuerdo, generarMesesAcuerdo, mismaFecha, sumarDias } from '../_shared/calendario.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -38,6 +39,7 @@ interface Acuerdo {
     nombres: string
     numero_habitacion: string
     numero_whatsapp: string | null
+    acepta_whatsapp: boolean
   }
 }
 
@@ -95,27 +97,6 @@ async function registrarYNotificar(
   }
 }
 
-async function notificarWhatsapp(
-  supabase: SupabaseClient,
-  huespedId: string,
-  numeroWhatsapp: string | null,
-  mesReferencia: string,
-  template: string,
-  parametros: string[],
-) {
-  if (!numeroWhatsapp) return
-  const claimWhatsapp = await supabase
-    .from('notificaciones')
-    .insert({ huesped_id: huespedId, tipo: 'mora_whatsapp', canal: 'whatsapp', mes_referencia: mesReferencia })
-    .select('id')
-    .single()
-  if (!claimWhatsapp.error) {
-    // El nombre de la plantilla debe coincidir con la aprobada en Meta
-    // Business Manager (ver README).
-    await enviarWhatsapp({ to: numeroWhatsapp, template, parametros })
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== CRON_SECRET) {
     return new Response('No autorizado', { status: 401 })
@@ -127,7 +108,7 @@ Deno.serve(async (req) => {
   const { data: acuerdosData, error: errorAcuerdos } = await supabase
     .from('acuerdos')
     .select(
-      'id, huesped_id, fecha_ingreso, meses_acuerdo, huespedes!inner(correo, nombres, numero_habitacion, numero_whatsapp, activo)',
+      'id, huesped_id, fecha_ingreso, meses_acuerdo, huespedes!inner(correo, nombres, numero_habitacion, numero_whatsapp, acepta_whatsapp, activo)',
     )
     .eq('estado', 'activo')
     .eq('huespedes.activo', true)
@@ -191,15 +172,19 @@ Deno.serve(async (req) => {
       }
 
       if (mismaFecha(sumarDias(vencimiento, 10), hoy)) {
-        await notificarWhatsapp(
+        // El nombre de la plantilla debe coincidir con la aprobada en Meta
+        // Business Manager (ver README).
+        const estado = await enviarWhatsappRegistrado(
           supabase,
-          acuerdo.huesped_id,
-          acuerdo.huespedes.numero_whatsapp,
-          mes,
-          'recordatorio_pago_10dias',
-          [acuerdo.huespedes.nombres, acuerdo.huespedes.numero_habitacion, mes],
+          { id: acuerdo.huesped_id, ...acuerdo.huespedes },
+          {
+            tipo: 'mora_whatsapp',
+            mesReferencia: mes,
+            template: 'recordatorio_pago_10dias',
+            parametros: [acuerdo.huespedes.nombres, acuerdo.huespedes.numero_habitacion, nombreMes(mes)],
+          },
         )
-        moraWhatsapp++
+        if (estado === 'enviado') moraWhatsapp++
       }
     }
 
