@@ -19,8 +19,12 @@ type ContratoConFirmantes = FirmaContrato & {
 
 interface RespuestaCopia {
   vinculado: boolean
-  envio: { enviado: boolean; destinatarios?: string[]; asunto?: string }
+  envio: { enviado: boolean; destinatarios?: string[]; descartados?: string[]; asunto?: string }
   mensaje: string | null
+}
+
+function avisoDescartados(descartados?: string[]): string {
+  return descartados?.length ? ` No se envió a ${descartados.join(', ')}: el correo está mal escrito.` : ''
 }
 
 const CLASE_ESTADO: Record<FirmaContrato['estado'], string> = {
@@ -116,7 +120,9 @@ export default function FirmasAdmin() {
         contratoId: contrato.id,
       })
       if (errorCopia) setError(errorCopia)
-      else setAviso(datos?.envio.enviado ? 'Vinculado y copia enviada por correo.' : `Vinculado. ${datos?.mensaje ?? ''}`)
+      else if (datos?.envio.enviado) {
+        setAviso(`Vinculado y copia enviada por correo.${avisoDescartados(datos.envio.descartados)}`)
+      } else setAviso(`Vinculado. ${datos?.mensaje ?? ''}`)
     } else {
       setAviso('Huésped vinculado. Al completarse las firmas se agregará a sus contratos.')
     }
@@ -137,7 +143,7 @@ export default function FirmasAdmin() {
       setError(errorCopia)
       return
     }
-    setAviso(`Copia enviada a: ${datos?.envio.destinatarios?.join(', ')}.`)
+    setAviso(`Copia enviada a: ${datos?.envio.destinatarios?.join(', ')}.${avisoDescartados(datos?.envio.descartados)}`)
     await cargar()
   }
 

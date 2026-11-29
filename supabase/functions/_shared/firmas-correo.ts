@@ -10,13 +10,21 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { asuntoAcuerdoFirmado, nombreArchivoAcuerdo, primerNombre } from './asunto.ts'
 import { ultimoDiaAcuerdo } from './calendario.ts'
 import { enviarCorreo } from './correo.ts'
+import { separarDestinatarios } from './destinatarios.ts'
 import { plantillaAcuerdoFirmado } from './plantilla-acuerdo.ts'
 
 export type MotivoSinEnvio = 'no_completado' | 'sin_huesped' | 'sin_acuerdo' | 'ya_enviado' | 'error_envio'
 
 export interface ResultadoCompletar {
   vinculado: boolean
-  envio: { enviado: boolean; motivo?: MotivoSinEnvio; destinatarios?: string[]; asunto?: string }
+  envio: {
+    enviado: boolean
+    motivo?: MotivoSinEnvio
+    destinatarios?: string[]
+    /** Correos mal escritos que se dejaron por fuera del envío. */
+    descartados?: string[]
+    asunto?: string
+  }
 }
 
 interface ContratoFirma {
@@ -140,17 +148,14 @@ export async function alCompletar(
   }
 
   const { data: admins } = await supabase.from('admins').select('correo')
-  const destinatarios = [
-    ...new Set(
-      [
-        ...firmantes.map((f) => f.correo),
-        huesped.correo,
-        ...((admins ?? []) as { correo: string }[]).map((a) => a.correo),
-      ]
-        .filter((c): c is string => Boolean(c?.trim()))
-        .map((c) => c.trim().toLowerCase()),
-    ),
-  ]
+  // El correo registrado del huésped va siempre, aunque ningún firmante tenga correo.
+  const { validos: destinatarios, descartados } = separarDestinatarios([
+    ...firmantes.map((f) => f.correo),
+    huesped.correo,
+    ...((admins ?? []) as { correo: string }[]).map((a) => a.correo),
+  ])
+  if (descartados.length > 0) console.warn(`Contrato ${contratoId}: ${descartados.length} correo(s) mal escritos, no se incluyen.`)
+  if (destinatarios.length === 0) return { vinculado, envio: { enviado: false, motivo: 'error_envio', descartados } }
 
   const { data: archivo } = await supabase.storage.from('firmas').download(contrato.ruta_firmado)
   if (!archivo) return { vinculado, envio: { enviado: false, motivo: 'error_envio' } }
@@ -172,5 +177,5 @@ export async function alCompletar(
   if (!enviado) return { vinculado, envio: { enviado: false, motivo: 'error_envio', asunto } }
 
   await supabase.from('firma_contratos').update({ correo_enviado_en: new Date().toISOString() }).eq('id', contratoId)
-  return { vinculado, envio: { enviado: true, destinatarios, asunto } }
+  return { vinculado, envio: { enviado: true, destinatarios, descartados, asunto } }
 }

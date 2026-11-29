@@ -1,5 +1,6 @@
 import { type ChangeEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { esCorreoValido } from '../../supabase/functions/_shared/destinatarios'
 import CapaCampos, { type CampoEditable } from '../components/firmas/CapaCampos'
 import EnlaceFirmante from '../components/firmas/EnlaceFirmante'
 import VisorPdf from '../components/firmas/VisorPdf'
@@ -117,6 +118,10 @@ export default function NuevaFirmaAdmin() {
     if (!archivo) return setError('Sube el PDF del contrato.')
     if (firmantes.length === 0) return setError('Agrega al menos un firmante.')
     if (firmantes.some((f) => !f.nombre.trim())) return setError('Todos los firmantes necesitan un nombre.')
+    const malEscrito = firmantes.find((f) => f.correo.trim() && !esCorreoValido(f.correo))
+    if (malEscrito) {
+      return setError(`Revisa el correo de ${malEscrito.nombre.trim()}: «${malEscrito.correo.trim()}» no es válido.`)
+    }
     const sinCasilla = firmantes.find((f) => !campos.some((c) => c.firmanteId === f.id))
     if (sinCasilla) {
       return setError(`Dibuja al menos una casilla de firma para ${sinCasilla.nombre.trim()}.`)
