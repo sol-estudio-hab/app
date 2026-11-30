@@ -3,9 +3,9 @@
 // Job diario (ver README para la programación con pg_cron). Recorre los
 // acuerdos activos y, por cada mes sin comprobante cargado/verificado:
 //   - día de pago + 2 días  → notificación "recordatorio" (correo + push)
-//   - día de pago + 6 días  → notificación "mora" (correo + push)
-//   - día de pago + 10 días → notificación "mora_whatsapp" (solo WhatsApp,
-//     si el huésped tiene número registrado y autorizó recibirlos)
+//   - día de pago + 6 días  → notificación "mora" (correo + push + WhatsApp)
+//   - día de pago + 10 días → notificación "mora_whatsapp" (solo WhatsApp)
+// El WhatsApp solo sale si el huésped tiene número registrado y autorizó recibirlos.
 // Además, si ya se cumplieron los meses del acuerdo, lo marca como
 // finalizado, desactiva al huésped y envía el aviso de fin de acuerdo.
 //
@@ -169,6 +169,19 @@ Deno.serve(async (req) => {
           { title: 'Pago en mora', body: `Tu pago de ${mes} sigue sin comprobante. Por favor regulariza tu cuenta.` },
         )
         moras++
+
+        // La plantilla lleva el enlace a la app para cargar el comprobante.
+        const estado = await enviarWhatsappRegistrado(
+          supabase,
+          { id: acuerdo.huesped_id, ...acuerdo.huespedes },
+          {
+            tipo: 'mora',
+            mesReferencia: mes,
+            template: 'aviso_mora_6dias',
+            parametros: [acuerdo.huespedes.nombres, acuerdo.huespedes.numero_habitacion, nombreMes(mes)],
+          },
+        )
+        if (estado === 'enviado') moraWhatsapp++
       }
 
       if (mismaFecha(sumarDias(vencimiento, 10), hoy)) {

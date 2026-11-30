@@ -261,8 +261,8 @@ abajo son 8:00 a.m. en Colombia, `America/Bogota`, UTC-5):
 
 - **[cron-recordatorios-pago](supabase/functions/cron-recordatorios-pago)** — todos los días.
   Por cada mes sin comprobante cargado/verificado: día de pago +2 días → recordatorio; +6 días →
-  mora; +10 días → recordatorio adicional **solo por WhatsApp** (si el huésped tiene número
-  registrado). Si ya se cumplieron los meses del acuerdo, lo marca `finalizado`, desactiva al
+  mora (también por **WhatsApp**); +10 días → recordatorio adicional **solo por WhatsApp**. El
+  WhatsApp requiere número registrado y autorización del huésped. Si ya se cumplieron los meses del acuerdo, lo marca `finalizado`, desactiva al
   huésped y envía el aviso de fin de acuerdo.
 - **[cron-aviso-basura](supabase/functions/cron-aviso-basura)** — martes, jueves y sábado. Avisa a
   todos los huéspedes activos que hoy es día de sacar la basura.
@@ -393,7 +393,7 @@ misma programación con marcadores.
 
 ## Avisos por WhatsApp (opcional)
 
-Además de correo y push, `cron-aviso-basura` y `cron-recordatorios-pago` (a los +10 días) avisan por
+Además de correo y push, `cron-aviso-basura` y `cron-recordatorios-pago` (a los +6 y +10 días) avisan por
 **WhatsApp** a los huéspedes que tengan **número registrado y hayan autorizado** recibirlos. Sin los
 secrets de abajo no se intenta ni se registra ningún envío; el resto de la app sigue igual.
 
@@ -435,16 +435,25 @@ from notificaciones where canal = 'whatsapp' order by enviado_en desc limit 20;
 4. Agregar un método de pago (las plantillas se cobran por mensaje).
 5. Generar un **token permanente** (usuario del sistema) con `business_management`,
    `whatsapp_business_messaging` y `whatsapp_business_management`, y copiar el **Phone Number ID**.
-6. Crear y enviar a aprobación **2 plantillas**, categoría *Utility*, idioma **Español (es)**, con un
+6. Crear y enviar a aprobación **3 plantillas**, categoría *Utility*, idioma **Español (es)**, con un
    botón "Visitar sitio web" (URL estática) a `https://pagos.solestudiohab.com/` y el pie de respuesta:
    - `aviso_basura` — sin variables. Debe ser solo informativo (un tono persuasivo la vuelve
      *Marketing*, más cara):
      > Hoy corresponde sacar la basura. La recolección se realiza los martes, jueves y sábados en la
      > mañana, especialmente para los residuos generados en la cocina.
-   - `recordatorio_pago_10dias` — `{{1}}` nombre, `{{2}}` habitación, `{{3}}` mes (llega como
-     "Octubre 2026"):
+   - `aviso_mora_6dias` y `recordatorio_pago_10dias` — `{{1}}` nombre, `{{2}}` habitación, `{{3}}`
+     mes (llega como "Octubre 2026"). Las dos llevan en el texto el enlace para cargar el
+     comprobante.
+
+     `aviso_mora_6dias`:
+     > Hola {{1}}, el pago de la habitación {{2}} correspondiente a {{3}} está en mora. Realiza el
+     > pago y carga el comprobante en la app: https://pagos.solestudiohab.com/pagos
+     > Si ya pagaste, súbelo para regularizar tu cuenta.
+
+     `recordatorio_pago_10dias`:
      > Hola {{1}}, el pago de la habitación {{2}} correspondiente a {{3}} sigue sin comprobante
-     > después de 10 días. Por favor regulariza tu pago o sube el comprobante en la app.
+     > después de 10 días. Regulariza tu pago y carga el comprobante en la app:
+     > https://pagos.solestudiohab.com/pagos
 
 Si cambias los nombres de las plantillas, actualiza el `template:` en `cron-aviso-basura/index.ts` y
 `cron-recordatorios-pago/index.ts`. La versión de la API está en
