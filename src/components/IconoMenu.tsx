@@ -23,6 +23,12 @@ const GLIFOS: Record<IconoId, ReactNode> = {
       <path d="M13 21h8" />
     </>
   ),
+  lecturas: (
+    <>
+      <path d="M5 4.5h9a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z" />
+      <path d="M9 9h5M9 12.5h5" />
+    </>
+  ),
   reportes: (
     <>
       <rect x="4" y="12" width="4" height="8" rx="1" />

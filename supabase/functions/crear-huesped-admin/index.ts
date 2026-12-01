@@ -108,6 +108,8 @@ Deno.serve(async (req) => {
       numero_habitacion: numeroHabitacion,
       fecha_ingreso: fechaIngreso,
       meses_acuerdo: meses,
+      // Marca el alta hecha por la administración: el huésped acepta las políticas en su primer ingreso.
+      creado_por_admin: 'true',
     }
     if (numeroWhatsapp) metadatos.numero_whatsapp = numeroWhatsapp
     if (numeroWhatsapp && cuerpo.aceptaWhatsapp === true) metadatos.acepta_whatsapp = 'true'

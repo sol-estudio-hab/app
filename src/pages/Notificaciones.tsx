@@ -9,6 +9,7 @@ const ETIQUETAS: Record<string, string> = {
   confirmacion: 'Pago recibido',
   fin_acuerdo: 'Fin de acuerdo',
   aviso_basura: 'Sacar la basura',
+  lectura_pendiente: 'Lectura de ingreso pendiente',
 }
 
 export default function Notificaciones() {

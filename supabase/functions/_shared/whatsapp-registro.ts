@@ -15,7 +15,7 @@ interface Destinatario {
 }
 
 interface Aviso {
-  tipo: 'aviso_basura' | 'mora' | 'mora_whatsapp'
+  tipo: 'aviso_basura' | 'mora' | 'mora_whatsapp' | 'lectura_pendiente'
   mesReferencia: string | null
   template: string
   parametros?: string[]

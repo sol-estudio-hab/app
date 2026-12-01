@@ -2,6 +2,7 @@ export type IconoId =
   | 'panel'
   | 'nuevo'
   | 'firmas'
+  | 'lecturas'
   | 'reportes'
   | 'pagos'
   | 'notificaciones'
@@ -34,6 +35,12 @@ const OPCIONES_ADMIN: OpcionMenu[] = [
     descripcion: 'Sube contratos en PDF y genera los enlaces para que estudiantes y responsables los firmen.',
   },
   {
+    id: 'lecturas',
+    to: '/admin/lecturas',
+    titulo: 'Lecturas de ingreso',
+    descripcion: 'Administra los documentos que cada huésped debe leer al iniciar su acuerdo y revisa quién los completó.',
+  },
+  {
     id: 'reportes',
     to: '/admin/reportes',
     titulo: 'Reportes',
@@ -46,6 +53,13 @@ const OPCION_PAGOS: OpcionMenu = {
   to: '/pagos',
   titulo: 'Mis pagos',
   descripcion: 'Consulta el estado de cada mes y sube tus comprobantes de pago y de depósito.',
+}
+
+const OPCION_LECTURAS: OpcionMenu = {
+  id: 'lecturas',
+  to: '/lecturas',
+  titulo: 'Mis lecturas',
+  descripcion: 'Lee y confirma la información de ingreso de tu acuerdo.',
 }
 
 const OPCION_NOTIFICACIONES: OpcionMenu = {
@@ -69,7 +83,7 @@ const OPCION_PERFIL: OpcionMenu = {
 export function opcionesMenu({ esAdmin, tieneHuesped }: { esAdmin: boolean; tieneHuesped: boolean }): OpcionMenu[] {
   const personales: OpcionMenu[] = []
   if (tieneHuesped || !esAdmin) personales.push(OPCION_PAGOS)
-  if (tieneHuesped) personales.push(OPCION_NOTIFICACIONES)
+  if (tieneHuesped) personales.push(OPCION_LECTURAS, OPCION_NOTIFICACIONES)
   personales.push(OPCION_PERFIL)
   return [...(esAdmin ? OPCIONES_ADMIN : []), ...personales]
 }

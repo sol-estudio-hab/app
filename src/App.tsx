@@ -6,6 +6,8 @@ import RutaPrivada from './components/RutaPrivada'
 import DetalleHuespedAdmin from './pages/DetalleHuespedAdmin'
 import Inicio from './pages/Inicio'
 import Ingresar from './pages/Ingresar'
+import LecturasAdmin from './pages/LecturasAdmin'
+import Lecturas from './pages/Lecturas'
 import MenuPrincipal from './pages/MenuPrincipal'
 import MiPerfil from './pages/MiPerfil'
 import MisPagos from './pages/MisPagos'
@@ -17,6 +19,10 @@ import RecuperarContrasena from './pages/RecuperarContrasena'
 import Reportes from './pages/Reportes'
 import Registro from './pages/Registro'
 import RestablecerContrasena from './pages/RestablecerContrasena'
+import PoliticaCookies from './pages/legal/PoliticaCookies'
+import PoliticasUso from './pages/legal/PoliticasUso'
+import ProteccionDatos from './pages/legal/ProteccionDatos'
+import ReglasConvivencia from './pages/legal/ReglasConvivencia'
 
 // La firma de PDFs trae librerías pesadas (pdf.js): se cargan solo al entrar a estas pantallas.
 const Firmar = lazy(() => import('./pages/Firmar'))
@@ -43,10 +49,15 @@ export default function App() {
           <Route path="registro" element={<Registro />} />
           <Route path="recuperar-contrasena" element={<RecuperarContrasena />} />
           <Route path="restablecer-contrasena" element={<RestablecerContrasena />} />
+          <Route path="politicas" element={<PoliticasUso />} />
+          <Route path="reglas" element={<ReglasConvivencia />} />
+          <Route path="proteccion-de-datos" element={<ProteccionDatos />} />
+          <Route path="cookies" element={<PoliticaCookies />} />
           <Route element={<RutaPrivada />}>
             <Route path="menu" element={<MenuPrincipal />} />
             <Route path="perfil" element={<MiPerfil />} />
             <Route path="pagos" element={<MisPagos />} />
+            <Route path="lecturas" element={<Lecturas />} />
             <Route path="notificaciones" element={<Notificaciones />} />
           </Route>
           <Route element={<RutaAdmin />}>
@@ -55,6 +66,7 @@ export default function App() {
             <Route path="admin/huespedes/:id" element={<DetalleHuespedAdmin />} />
             <Route path="admin/reportes" element={<Reportes />} />
             <Route path="admin/firmas" element={<FirmasAdmin />} />
+            <Route path="admin/lecturas" element={<LecturasAdmin />} />
             <Route path="admin/firmas/nueva" element={<NuevaFirmaAdmin />} />
           </Route>
           <Route path="*" element={<NoEncontrado />} />

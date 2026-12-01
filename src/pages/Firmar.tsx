@@ -176,6 +176,13 @@ export default function Firmar() {
               />
               <span>He leído el acuerdo y acepto firmarlo</span>
             </label>
+            <p className="-mt-1 text-xs text-slate-600">
+              Tus datos y tu firma se tratan según la{' '}
+              <a href="/proteccion-de-datos" target="_blank" rel="noopener noreferrer" className="underline">
+                política de protección de datos
+              </a>
+              .
+            </p>
 
             {errorEnvio && <p className="text-sm font-medium text-red-700">{errorEnvio}</p>}
 

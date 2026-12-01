@@ -8,6 +8,8 @@
 // El WhatsApp solo sale si el huésped tiene número registrado y autorizó recibirlos.
 // Además, si ya se cumplieron los meses del acuerdo, lo marca como
 // finalizado, desactiva al huésped y envía el aviso de fin de acuerdo.
+// También avisa de la lectura inicial de información pendiente (ver
+// _shared/lecturas-pendientes.ts).
 //
 // Requiere los secrets: CRON_SECRET, RESEND_API_KEY, CORREO_REMITENTE,
 // VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, WHATSAPP_TOKEN,
@@ -15,6 +17,7 @@
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { enviarCorreo } from '../_shared/correo.ts'
+import { avisarLecturasPendientes, type ResultadoLecturas } from '../_shared/lecturas-pendientes.ts'
 import { enviarPushAHuesped } from '../_shared/push.ts'
 import { enviarWhatsappRegistrado } from '../_shared/whatsapp-registro.ts'
 import { nombreMes } from '../_shared/whatsapp-formato.ts'
@@ -221,5 +224,14 @@ Deno.serve(async (req) => {
     }
   }
 
-  return new Response(JSON.stringify({ recordatorios, moras, moraWhatsapp, finesDeAcuerdo }), { status: 200 })
+  // Lectura inicial de información: un fallo aquí no debe frenar los recordatorios de pago.
+  let lecturas: ResultadoLecturas | { error: string }
+  try {
+    lecturas = await avisarLecturasPendientes(supabase)
+  } catch (excepcion) {
+    console.error('Error en los avisos de lectura inicial:', excepcion)
+    lecturas = { error: 'No se pudieron procesar los avisos de lectura inicial.' }
+  }
+
+  return new Response(JSON.stringify({ recordatorios, moras, moraWhatsapp, finesDeAcuerdo, lecturas }), { status: 200 })
 })

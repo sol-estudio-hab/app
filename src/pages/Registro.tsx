@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Campo from '../components/Campo'
-import CasillaWhatsapp from '../components/CasillaWhatsapp'
+import TextosAceptacion from '../components/TextosAceptacion'
 import { useAuth } from '../context/AuthContext'
+import { validarConsentimientos } from '../lib/consentimientos'
 import { HABITACIONES } from '../lib/habitaciones'
 import { getSupabase } from '../lib/supabase'
 
@@ -19,7 +20,8 @@ export default function Registro() {
   const [fechaIngreso, setFechaIngreso] = useState('')
   const [mesesAcuerdo, setMesesAcuerdo] = useState('')
   const [numeroWhatsapp, setNumeroWhatsapp] = useState('')
-  const [aceptaWhatsapp, setAceptaWhatsapp] = useState(false)
+  const [aceptaNotificaciones, setAceptaNotificaciones] = useState(false)
+  const [aceptaPoliticas, setAceptaPoliticas] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
@@ -53,7 +55,7 @@ export default function Registro() {
     if (!Number.isInteger(meses) || meses <= 0) {
       return 'El número de meses del acuerdo debe ser un entero mayor a 0.'
     }
-    return null
+    return validarConsentimientos({ notificaciones: aceptaNotificaciones, politicas: aceptaPoliticas })
   }
 
   function revisarDatos(evento: FormEvent) {
@@ -75,7 +77,8 @@ export default function Registro() {
       fechaIngreso,
       mesesAcuerdo: Number(mesesAcuerdo),
       numeroWhatsapp: numeroWhatsapp.trim(),
-      aceptaWhatsapp,
+      aceptaNotificaciones,
+      aceptaPoliticas,
     })
     setEnviando(false)
     if (errorRegistro) {
@@ -173,7 +176,12 @@ export default function Registro() {
           valor={numeroWhatsapp}
           onCambio={setNumeroWhatsapp}
         />
-        <CasillaWhatsapp marcada={aceptaWhatsapp} onCambio={setAceptaWhatsapp} />
+        <TextosAceptacion
+          notificaciones={aceptaNotificaciones}
+          politicas={aceptaPoliticas}
+          onNotificaciones={setAceptaNotificaciones}
+          onPoliticas={setAceptaPoliticas}
+        />
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -215,7 +223,8 @@ export default function Registro() {
               {numeroWhatsapp.trim() && (
                 <FilaConfirmacion etiqueta="WhatsApp" valor={numeroWhatsapp.trim()} />
               )}
-              <FilaConfirmacion etiqueta="Avisos por WhatsApp" valor={aceptaWhatsapp ? 'Sí' : 'No'} />
+              <FilaConfirmacion etiqueta="Notificaciones por correo y WhatsApp" valor="Autorizadas" />
+              <FilaConfirmacion etiqueta="Políticas, reglas y datos personales" valor="Aceptados" />
             </dl>
 
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}

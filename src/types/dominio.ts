@@ -9,6 +9,10 @@ export interface Huesped {
   numero_whatsapp: string | null
   acepta_whatsapp: boolean
   acepta_whatsapp_en: string | null
+  /** Versión de las políticas que aceptó (null = aún no). Ausente hasta aplicar la migración 0021. */
+  version_politicas?: string | null
+  acepta_politicas_en?: string | null
+  origen_alta?: 'registro' | 'admin' | null
   activo: boolean
   archivado: boolean
   archivado_en: string | null
@@ -25,6 +29,8 @@ export interface Acuerdo {
   creado_en: string
   deposito_pago_unico: boolean
   deposito_valor: number | null
+  /** Si debe leer y confirmar la información de ingreso. Ausente hasta aplicar la migración 0022. */
+  requiere_lecturas?: boolean
 }
 
 export interface Pago {
@@ -66,7 +72,13 @@ export interface Contrato {
   firma_contrato_id: string | null
 }
 
-export type TipoNotificacion = 'recordatorio' | 'mora' | 'confirmacion' | 'fin_acuerdo' | 'aviso_basura'
+export type TipoNotificacion =
+  | 'recordatorio'
+  | 'mora'
+  | 'confirmacion'
+  | 'fin_acuerdo'
+  | 'aviso_basura'
+  | 'lectura_pendiente'
 export type CanalNotificacion = 'correo' | 'push' | 'app'
 
 export interface Notificacion {

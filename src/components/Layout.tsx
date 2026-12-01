@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import AceptarPoliticas from './AceptarPoliticas'
 import ActivarPush from './ActivarPush'
+import AvisoAlmacenamiento from './AvisoAlmacenamiento'
+import BannerLecturas from './BannerLecturas'
 import MenuHamburguesa, { type ItemHamburguesa } from './MenuHamburguesa'
 import { useAuth } from '../context/AuthContext'
+import { DOCUMENTOS_LEGALES, VERSION_LEGAL, esRutaLegal } from '../lib/legal'
 import { opcionesMenu } from '../lib/menu'
 import { getSupabase } from '../lib/supabase'
 import { configuracionLista } from '../lib/supabase'
@@ -52,6 +56,14 @@ export default function Layout() {
         { to: '/registro', etiqueta: 'Crear cuenta' },
       ]
 
+  // `version_politicas` es undefined mientras la base de datos no tenga la migración 0021: no se pide nada.
+  // En las páginas legales no se bloquea, para que el huésped pueda leerlas.
+  const pideAceptacion =
+    Boolean(huesped) &&
+    huesped!.version_politicas !== undefined &&
+    huesped!.version_politicas !== VERSION_LEGAL &&
+    !esRutaLegal(ubicacion.pathname)
+
   // El menú principal (tarjetas) usa más ancho que el resto de las pantallas.
   const ancho = ubicacion.pathname === '/menu' ? 'max-w-6xl' : 'max-w-3xl'
 
@@ -76,6 +88,8 @@ export default function Layout() {
         </div>
       </header>
 
+      {sesion && huesped && <BannerLecturas />}
+
       {!configuracionLista && (
         <div className="bg-sol-400 px-4 py-2 text-center text-sm font-medium text-slate-900">
           Falta configurar la conexión al servidor (archivo .env). Ver README.
@@ -87,8 +101,18 @@ export default function Layout() {
       </main>
 
       <footer className="px-4 py-4 text-center text-xs text-slate-500">
-        Sol Estudio Hab — gestión de pagos de arriendo
+        <p>Sol Estudio Hab — gestión de pagos de arriendo</p>
+        <nav aria-label="Documentos legales" className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1">
+          {DOCUMENTOS_LEGALES.map((documento) => (
+            <Link key={documento.to} to={documento.to} className="underline hover:text-slate-700">
+              {documento.etiqueta}
+            </Link>
+          ))}
+        </nav>
       </footer>
+
+      {pideAceptacion && <AceptarPoliticas />}
+      <AvisoAlmacenamiento />
     </div>
   )
 }

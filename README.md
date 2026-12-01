@@ -474,6 +474,76 @@ supabase secrets set \
   WHATSAPP_PHONE_NUMBER_ID=<phone number id de Meta>
 ```
 
+## Páginas legales y consentimiento obligatorio
+
+Cuatro páginas públicas (enlazadas en el pie de la app y desde el registro):
+
+| Ruta | Contenido | Dónde se edita |
+|---|---|---|
+| `/politicas` | Políticas de uso de la plataforma | `src/pages/legal/PoliticasUso.tsx` |
+| `/reglas` | Reglas de convivencia (texto del PDF «Acuerdos de convivencia») | `src/pages/legal/ReglasConvivencia.tsx` |
+| `/proteccion-de-datos` | Tratamiento de datos personales (Ley 1581 de 2012) y cómo pedir la eliminación de datos (`#eliminar-datos`) | `src/pages/legal/ProteccionDatos.tsx` |
+| `/cookies` | Almacenamiento del navegador (la app no usa cookies de publicidad ni analítica) | `src/pages/legal/PoliticaCookies.tsx` |
+
+Los datos del responsable (correo, teléfono, ciudad) están en `src/lib/legal.ts`; si el negocio tiene razón
+social, NIT o dirección, se agregan ahí y aparecen solos. **Son textos de partida: conviene que un abogado
+los revise.** Para la app de Meta, la URL de la política de privacidad es
+`https://pagos.solestudiohab.com/proteccion-de-datos` y la de eliminación de datos
+`https://pagos.solestudiohab.com/proteccion-de-datos#eliminar-datos`.
+
+**Aceptación obligatoria.** Para crear la cuenta hay que marcar dos casillas (nunca vienen marcadas): la
+autorización de notificaciones por correo y WhatsApp y la aceptación de políticas, reglas y tratamiento de
+datos. También se exige en el servidor (la migración `0021` hace fallar el alta si no vienen). Se guarda
+`huespedes.version_politicas`, la fecha `acepta_politicas_en` (la pone la base de datos) y `origen_alta`
+(`registro` o `admin`). Los huéspedes creados por la administración, o anteriores a esta versión, ven una
+ventana para aceptar la primera vez que ingresan (no aparece en las páginas legales, para poder leerlas).
+
+Cuando un documento cambie **de fondo**, sube `VERSION_LEGAL` en `src/lib/legal.ts`: a todos se les pedirá
+aceptar de nuevo. Un arreglo de ortografía no lo necesita.
+
+**Aviso de almacenamiento.** La app solo guarda en el navegador lo necesario (sesión y caché), así que el
+aviso es informativo («Entendido») y no hay botón de rechazar. Si algún día se agrega analítica o
+publicidad, hay que cambiarlo por un banner de consentimiento real que no cargue nada hasta que se acepte, y
+actualizar `/cookies`.
+
+Orden para publicarlo (la migración va **antes** de la web: la ventana de aceptación usa las columnas nuevas):
+
+```bash
+supabase functions deploy crear-huesped-admin
+npx supabase@latest db query --file supabase/migrations/0021_aceptacion_politicas.sql --linked
+# después: push y publicar la web en Cloudflare
+```
+
+## Lectura de información al iniciar un acuerdo
+
+Cada acuerdo **nuevo** exige que el huésped lea y confirme los documentos activos del catálogo en sus primeros
+**5 días**. El plazo cuenta desde el más tardío entre la fecha de ingreso y el día en que se creó el acuerdo
+(ver `supabase/functions/_shared/lecturas.ts`). Los acuerdos que ya existían no se exigen
+(`acuerdos.requiere_lecturas = false`). Sin documentos activos no se exige ni se avisa nada.
+
+- **Catálogo:** el admin lo administra en `/admin/lecturas` (título, descripción, enlace a Drive u otra página, o
+  una ruta de la app que empiece por `/`, orden y activo). En Drive, el archivo debe compartirse con «Cualquier
+  persona con el enlace». Ahí mismo ve el avance de cada huésped.
+- **Huésped:** en `/lecturas` abre cada documento (en otra pestaña) y pulsa «Ya lo leí»; el botón se habilita
+  después de abrirlo. Queda en `acuerdo_lecturas` (acuerdo, documento, fecha y hora, y el título y enlace tal como
+  estaban). No puede editarse ni borrarse desde la app; el admin puede borrar una fila para pedirla de nuevo.
+- **Franja superior** en toda la app mientras falte algo (ámbar en plazo, roja vencido).
+- **Avisos:** los envía `cron-recordatorios-pago` (el mismo cron diario de las 8:00 a. m.) por notificación en la
+  app, correo, push y WhatsApp: todos los días durante el plazo y, vencido, cada 3 días mientras falte algo
+  (`DIAS_ENTRE_AVISOS_VENCIDO`). El WhatsApp solo sale con autorización y número.
+- **Plantilla de WhatsApp** (*Utility*, idioma `es`, mismo pie y botón que las demás), nombre `lectura_pendiente`,
+  `{{1}}` nombre, `{{2}}` cantidad pendiente, `{{3}}` habitación:
+  > Hola {{1}}, te faltan {{2}} documento(s) por leer y confirmar para completar tu proceso de ingreso a la
+  > habitación {{3}}. Hazlo en la app: https://pagos.solestudiohab.com/lecturas
+
+Orden para publicarlo: migración `0022` (y la `0021`) → funciones → web:
+
+```bash
+npx supabase@latest db query --file supabase/migrations/0022_lecturas_iniciales.sql --linked
+supabase functions deploy cron-recordatorios-pago
+# después: push y publicar la web en Cloudflare
+```
+
 ## Reportes y respaldo (Fase 5)
 
 - **Reportes del administrador** (`/admin/reportes`): resumen de pagados/en revisión/rechazados/

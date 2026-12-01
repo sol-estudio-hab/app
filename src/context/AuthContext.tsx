@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { VERSION_LEGAL } from '../lib/legal'
 import { configuracionLista, getSupabase } from '../lib/supabase'
 import type { Acuerdo, Huesped } from '../types/dominio'
 
@@ -15,7 +16,10 @@ interface DatosRegistro {
   fechaIngreso: string
   mesesAcuerdo: number
   numeroWhatsapp: string
-  aceptaWhatsapp: boolean
+  /** Autorización de notificaciones por correo y WhatsApp (obligatoria). */
+  aceptaNotificaciones: boolean
+  /** Aceptación de políticas, reglas y tratamiento de datos (obligatoria). */
+  aceptaPoliticas: boolean
 }
 
 interface EstadoAuth {
@@ -129,7 +133,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           fecha_ingreso: datos.fechaIngreso,
           meses_acuerdo: datos.mesesAcuerdo,
           numero_whatsapp: datos.numeroWhatsapp,
-          acepta_whatsapp: datos.aceptaWhatsapp ? 'true' : 'false',
+          acepta_whatsapp: datos.aceptaNotificaciones ? 'true' : 'false',
+          acepta_politicas: datos.aceptaPoliticas ? 'true' : 'false',
+          version_politicas: VERSION_LEGAL,
         },
       },
     })
