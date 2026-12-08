@@ -668,8 +668,8 @@ public/
 
 ## Segunda clave del administrador (Google Authenticator)
 
-Además de la contraseña, todo lo de administrador pide el código de 6 dígitos del autenticador (segundo
-factor TOTP de Supabase) y queda abierto 1 hora. Lo exige la base de datos (`es_admin()`, migración 0025),
+Además de la contraseña, la cuenta de administrador pide el código de 6 dígitos del autenticador (segundo
+factor TOTP de Supabase) apenas inicia sesión, en cada navegador o equipo, y queda abierta 1 hora. Lo exige la base de datos (`es_admin()`, migración 0025),
 no solo la pantalla; las funciones de servidor del administrador preguntan a la misma regla.
 
 Orden para activarlo (**importa**: el autenticador se registra antes del candado):

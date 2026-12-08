@@ -60,16 +60,16 @@ export default function App() {
             <Route path="pagos" element={<MisPagos />} />
             <Route path="lecturas" element={<Lecturas />} />
             <Route path="notificaciones" element={<Notificaciones />} />
-          </Route>
-          <Route element={<RutaAdmin />}>
-            <Route path="admin" element={<PanelAdmin />} />
-            <Route path="admin/huespedes/nuevo" element={<NuevoHuespedAdmin />} />
-            <Route path="admin/huespedes/:id" element={<DetalleHuespedAdmin />} />
-            <Route path="admin/reportes" element={<Reportes />} />
-            <Route path="admin/kpis" element={<KpisAdmin />} />
-            <Route path="admin/firmas" element={<FirmasAdmin />} />
-            <Route path="admin/lecturas" element={<LecturasAdmin />} />
-            <Route path="admin/firmas/nueva" element={<NuevaFirmaAdmin />} />
+            <Route element={<RutaAdmin />}>
+              <Route path="admin" element={<PanelAdmin />} />
+              <Route path="admin/huespedes/nuevo" element={<NuevoHuespedAdmin />} />
+              <Route path="admin/huespedes/:id" element={<DetalleHuespedAdmin />} />
+              <Route path="admin/reportes" element={<Reportes />} />
+              <Route path="admin/kpis" element={<KpisAdmin />} />
+              <Route path="admin/firmas" element={<FirmasAdmin />} />
+              <Route path="admin/lecturas" element={<LecturasAdmin />} />
+              <Route path="admin/firmas/nueva" element={<NuevaFirmaAdmin />} />
+            </Route>
           </Route>
           <Route path="*" element={<NoEncontrado />} />
         </Route>

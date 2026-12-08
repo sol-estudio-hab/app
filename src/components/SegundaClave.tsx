@@ -109,7 +109,7 @@ export default function SegundaClave({ children, mfa = getSupabase().auth.mfa }:
       <section className="mx-auto max-w-sm">
         <h1 className="text-xl font-bold text-marca-900">Segunda clave</h1>
         <p className="mt-2 text-sm text-slate-600">
-          Abre Google Authenticator y escribe el código de «{NOMBRE_FACTOR}». El panel queda abierto{' '}
+          Abre Google Authenticator y escribe el código de «{NOMBRE_FACTOR}». La sesión queda abierta{' '}
           {MINUTOS_ABIERTO} minutos.
         </p>
         <FormularioCodigo boton="Entrar" onEnviar={(codigo) => verificar(factorId, codigo)} />
