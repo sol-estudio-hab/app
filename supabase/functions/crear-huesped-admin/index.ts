@@ -13,11 +13,12 @@
 //
 // Se despliega CON verificación de JWT (valor por defecto): la llamada
 // debe traer la sesión de un usuario, y además aquí se comprueba que sea
-// administrador (tabla `admins`).
+// administrador con la segunda clave vigente (_shared/admin.ts).
 //
 // Requiere los secrets: RESEND_API_KEY, CORREO_REMITENTE (ya existen).
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { exigirAdmin } from '../_shared/admin.ts'
 import { enviarCorreo } from '../_shared/correo.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -66,17 +67,9 @@ Deno.serve(async (req) => {
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
-    // ----- Solo administradores -----
-    const token = req.headers.get('Authorization')?.replace('Bearer ', '')
-    if (!token) return error('No autorizado', 401)
-    const { data: datosUsuario, error: errorUsuario } = await supabase.auth.getUser(token)
-    if (errorUsuario || !datosUsuario.user) return error('No autorizado', 401)
-    const { data: admin } = await supabase
-      .from('admins')
-      .select('id')
-      .eq('id', datosUsuario.user.id)
-      .maybeSingle()
-    if (!admin) return error('Solo un administrador puede crear huéspedes.', 403)
+    // ----- Solo administradores (con la segunda clave) -----
+    const admin = await exigirAdmin(req, supabase)
+    if (admin instanceof Response) return admin
 
     // ----- Validación -----
     const cuerpo = (await req.json()) as Solicitud

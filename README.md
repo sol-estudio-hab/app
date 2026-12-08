@@ -666,6 +666,35 @@ public/
   accesibles solo con URL firmada temporal.
 - Sin secretos en el frontend: solo la URL y la llave anónima pública de Supabase.
 
+## Segunda clave del administrador (Google Authenticator)
+
+Además de la contraseña, todo lo de administrador pide el código de 6 dígitos del autenticador (segundo
+factor TOTP de Supabase) y queda abierto 1 hora. Lo exige la base de datos (`es_admin()`, migración 0025),
+no solo la pantalla; las funciones de servidor del administrador preguntan a la misma regla.
+
+Orden para activarlo (**importa**: el autenticador se registra antes del candado):
+
+```bash
+npx supabase db query --linked --file supabase/migrations/0024_cuenta_admin.sql
+npx supabase functions deploy crear-huesped-admin firma-admin firma-copia
+# publicar la web, entrar a /admin y registrar el autenticador
+npx supabase db query --linked --file supabase/migrations/0025_segunda_clave_admin.sql
+```
+
+Antes de la 0025, comprobar que la cuenta admin tenga exactamente un factor verificado (el propio):
+
+```sql
+select u.email, f.status, f.created_at from auth.mfa_factors f join auth.users u on u.id = f.user_id;
+```
+
+**Si se pierde el celular:** usar la clave guardada al registrar (se agrega a mano en otro autenticador). Si
+no se guardó: cambiar la contraseña de la cuenta desde el panel de Supabase, borrar el factor y registrar uno
+nuevo enseguida.
+
+```sql
+delete from auth.mfa_factors where user_id = (select id from auth.users where email = '<correo del admin>');
+```
+
 ## KPIs (`/admin/kpis`, solo administrador)
 
 Tablas de ingresos (habitación × mes) y pagos del negocio (mes × concepto, con notas), y los indicadores

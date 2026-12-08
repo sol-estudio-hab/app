@@ -76,7 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('huesped_id', userId)
         .eq('estado', 'activo')
         .maybeSingle(),
-      supabase.rpc('es_admin'),
+      // Solo para saber si mostrar el menú de administrador; los datos los protege es_admin(),
+      // que además exige la segunda clave.
+      supabase.rpc('es_cuenta_admin'),
     ])
     setHuesped((huespedRes.data as Huesped | null) ?? null)
     setAcuerdoActivo((acuerdoRes.data as Acuerdo | null) ?? null)

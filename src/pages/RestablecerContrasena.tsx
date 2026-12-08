@@ -1,7 +1,10 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Campo from '../components/Campo'
+import FormularioCodigo from '../components/FormularioCodigo'
 import { useAuth } from '../context/AuthContext'
+import { traducirErrorCodigo } from '../lib/segundaClave'
+import { getSupabase } from '../lib/supabase'
 
 export default function RestablecerContrasena() {
   const { sesion, cargando, actualizarContrasena } = useAuth()
@@ -12,6 +15,29 @@ export default function RestablecerContrasena() {
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [listo, setListo] = useState(false)
+  // Con autenticador registrado, Supabase no cambia la contraseña sin el código.
+  const [factorPendiente, setFactorPendiente] = useState<string | null>(null)
+
+  const usuarioId = sesion?.user.id
+  useEffect(() => {
+    if (!usuarioId) return
+    const mfa = getSupabase().auth.mfa
+    void mfa.getAuthenticatorAssuranceLevel().then(async ({ data }) => {
+      if (data?.nextLevel !== 'aal2' || data.currentLevel === 'aal2') return
+      const factores = await mfa.listFactors()
+      setFactorPendiente(factores.data?.totp[0]?.id ?? null)
+    })
+  }, [usuarioId])
+
+  async function verificarCodigo(codigo: string): Promise<string | null> {
+    const { error: fallo } = await getSupabase().auth.mfa.challengeAndVerify({
+      factorId: factorPendiente!,
+      code: codigo,
+    })
+    if (fallo) return traducirErrorCodigo(fallo.message)
+    setFactorPendiente(null)
+    return null
+  }
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -56,6 +82,18 @@ export default function RestablecerContrasena() {
       <section className="mx-auto max-w-md text-center">
         <h1 className="text-xl font-bold text-marca-900">Contraseña actualizada</h1>
         <p className="mt-3 text-slate-600">Te estamos redirigiendo…</p>
+      </section>
+    )
+  }
+
+  if (factorPendiente) {
+    return (
+      <section className="mx-auto max-w-sm">
+        <h1 className="text-xl font-bold text-marca-900">Restablecer contraseña</h1>
+        <p className="mt-2 text-sm text-slate-600">
+          Antes de cambiarla, escribe el código de Google Authenticator.
+        </p>
+        <FormularioCodigo boton="Continuar" onEnviar={verificarCodigo} />
       </section>
     )
   }

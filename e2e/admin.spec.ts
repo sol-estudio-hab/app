@@ -16,6 +16,16 @@ test.describe('Administrador — panel y reportes', () => {
     await expect(page.getByRole('link', { name: 'Panel admin' })).toBeVisible({ timeout: 15_000 })
   })
 
+  test('con solo la contraseña, el panel pide la segunda clave', async ({ page }) => {
+    await page.goto('/admin')
+    await expect(page.getByRole('heading', { name: /Segunda clave|Protege el panel/ })).toBeVisible()
+  })
+})
+
+test.describe('Administrador — dentro del panel', () => {
+  // Necesitan el código de Google Authenticator, que a propósito no se guarda en .env.
+  test.skip(true, 'El panel exige la segunda clave del administrador')
+
   test('el panel admin lista huéspedes y permite entrar al detalle', async ({ page }) => {
     await page.goto('/admin')
     await expect(page.getByRole('heading', { name: 'Panel administrador' })).toBeVisible()

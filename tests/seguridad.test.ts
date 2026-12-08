@@ -112,10 +112,13 @@ describe.runIf(configuracionCompleta)('Seguridad — Row Level Security', () => 
     expect(pagoTrasIntento?.estado).toBe('cargado')
   })
 
-  it('el administrador sí puede leer todos los huéspedes', async () => {
-    const { data, error } = await comoAdmin.from('huespedes').select('*')
-    expect(error).toBeNull()
-    expect((data?.length ?? 0)).toBeGreaterThanOrEqual(1)
+  it('el administrador con solo la contraseña no tiene permisos (falta la segunda clave)', async () => {
+    const { data: esCuenta } = await comoAdmin.rpc('es_cuenta_admin')
+    expect(esCuenta).toBe(true)
+    const { data: conPermiso } = await comoAdmin.rpc('es_admin')
+    expect(conPermiso).toBe(false)
+    const { data: gastos } = await comoAdmin.from('gastos').select('mes')
+    expect(gastos).toEqual([])
   })
 
   it('un huésped no puede leer un comprobante fuera de su propia carpeta', async () => {
