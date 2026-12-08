@@ -16,6 +16,7 @@ describe('opcionesMenu', () => {
       'Firmas',
       'Lecturas de ingreso',
       'Reportes',
+      'KPIs',
       'Mis pagos',
       'Mis lecturas',
       'Notificaciones',
@@ -24,7 +25,7 @@ describe('opcionesMenu', () => {
   })
 
   it('un administrador sin perfil de huésped no ve Mis pagos ni Notificaciones', () => {
-    expect(titulos(true, false)).toEqual(['Panel admin', 'Nuevo huésped', 'Firmas', 'Lecturas de ingreso', 'Reportes', 'Mi perfil'])
+    expect(titulos(true, false)).toEqual(['Panel admin', 'Nuevo huésped', 'Firmas', 'Lecturas de ingreso', 'Reportes', 'KPIs', 'Mi perfil'])
   })
 
   it('una cuenta sin perfil de huésped y sin ser admin igual ve Mis pagos (para crear su acuerdo)', () => {

@@ -4,6 +4,7 @@ export type IconoId =
   | 'firmas'
   | 'lecturas'
   | 'reportes'
+  | 'kpis'
   | 'pagos'
   | 'notificaciones'
   | 'perfil'
@@ -45,6 +46,12 @@ const OPCIONES_ADMIN: OpcionMenu[] = [
     to: '/admin/reportes',
     titulo: 'Reportes',
     descripcion: 'Resumen de pagos por mes, avance de cada huésped y exportación a CSV.',
+  },
+  {
+    id: 'kpis',
+    to: '/admin/kpis',
+    titulo: 'KPIs',
+    descripcion: 'Indicadores del negocio, ingresos por habitación y pagos de cada mes.',
   },
 ]
 

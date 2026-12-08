@@ -5,6 +5,7 @@ import RutaAdmin from './components/RutaAdmin'
 import RutaPrivada from './components/RutaPrivada'
 import DetalleHuespedAdmin from './pages/DetalleHuespedAdmin'
 import Inicio from './pages/Inicio'
+import KpisAdmin from './pages/KpisAdmin'
 import Ingresar from './pages/Ingresar'
 import LecturasAdmin from './pages/LecturasAdmin'
 import Lecturas from './pages/Lecturas'
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="admin/huespedes/nuevo" element={<NuevoHuespedAdmin />} />
             <Route path="admin/huespedes/:id" element={<DetalleHuespedAdmin />} />
             <Route path="admin/reportes" element={<Reportes />} />
+            <Route path="admin/kpis" element={<KpisAdmin />} />
             <Route path="admin/firmas" element={<FirmasAdmin />} />
             <Route path="admin/lecturas" element={<LecturasAdmin />} />
             <Route path="admin/firmas/nueva" element={<NuevaFirmaAdmin />} />

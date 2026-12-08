@@ -665,3 +665,16 @@ public/
 - Comprobantes en bucket **privado** (`comprobantes/{huesped_id}/AAAA-MM.ext`),
   accesibles solo con URL firmada temporal.
 - Sin secretos en el frontend: solo la URL y la llave anónima pública de Supabase.
+
+## KPIs (`/admin/kpis`, solo administrador)
+
+Tablas de ingresos (habitación × mes) y pagos del negocio (mes × concepto, con notas), y los indicadores
+TO, RDR, ALOS, IEO, CMU, REM, NOI, ROI (acumulado y del año) y Payback.
+La inversión inicial es un solo dato del proyecto (pestaña Datos). Las fórmulas están en `src/lib/kpis.ts`.
+
+- Un valor digitado en una celda de ingresos manda; si no hay, entran solos los comprobantes
+  verificados de ese mes, por el valor mensual asignado a cada acuerdo.
+- La habitación 301 (pruebas) no cuenta.
+- Requiere la migración `supabase/migrations/0023_kpis.sql` (aplicarla antes de publicar la web).
+- **El repositorio es público:** las cifras del negocio no se suben. La carga inicial va en
+  `datos-privados/` (ignorada por git) y se aplica una sola vez.

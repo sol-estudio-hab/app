@@ -36,6 +36,12 @@ const GLIFOS: Record<IconoId, ReactNode> = {
       <rect x="16" y="9" width="4" height="11" rx="1" />
     </>
   ),
+  kpis: (
+    <>
+      <path d="M4 4v16h16" />
+      <path d="M7.5 15l4-4 3 3 5-6" />
+    </>
+  ),
   pagos: (
     <>
       <rect x="3" y="6" width="18" height="12" rx="2" />

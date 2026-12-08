@@ -48,5 +48,8 @@ coverage
 test-results
 supabase/.temp
 
+# Cifras del negocio para cargar a la base de datos: el repositorio es público
+datos-privados
+
 # Config local del agente/IDE
 .claude

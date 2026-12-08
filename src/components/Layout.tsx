@@ -64,8 +64,8 @@ export default function Layout() {
     huesped!.version_politicas !== VERSION_LEGAL &&
     !esRutaLegal(ubicacion.pathname)
 
-  // El menú principal (tarjetas) usa más ancho que el resto de las pantallas.
-  const ancho = ubicacion.pathname === '/menu' ? 'max-w-6xl' : 'max-w-3xl'
+  // El menú principal (tarjetas) y los KPIs (tablas de 12 meses) usan más ancho que el resto.
+  const ancho = ['/menu', '/admin/kpis'].includes(ubicacion.pathname) ? 'max-w-6xl' : 'max-w-3xl'
 
   return (
     <div className="flex min-h-dvh flex-col">
