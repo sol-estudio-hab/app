@@ -257,7 +257,7 @@ huéspedes archivados". **Restaurar** lo saca del archivo; para que vuelva a ope
 ## Recordatorios, mora y aviso de basura por cron (Fase 4)
 
 Dos Edge Functions programadas con `pg_cron` (zona horaria del servidor: UTC; los horarios de
-abajo son 8:00 a.m. en Colombia, `America/Bogota`, UTC-5):
+abajo son 7:00 a.m. en Colombia, `America/Bogota`, UTC-5):
 
 - **[cron-recordatorios-pago](supabase/functions/cron-recordatorios-pago)** — todos los días.
   Por cada mes sin comprobante cargado/verificado: día de pago +2 días → recordatorio; +6 días →
@@ -305,7 +305,7 @@ no lo permite por SQL, actívalas manualmente en Database → Extensions). Luego
 ```sql
 select cron.schedule(
   'recordatorios-pago-diario',
-  '0 13 * * *',
+  '0 12 * * *',
   $$
   select net.http_post(
     url := 'https://<project-ref>.supabase.co/functions/v1/cron-recordatorios-pago',
@@ -321,7 +321,7 @@ select cron.schedule(
 
 select cron.schedule(
   'aviso-basura-mar-jue-sab',
-  '0 13 * * 2,4,6', -- martes, jueves, sábado
+  '0 12 * * 2,4,6', -- martes, jueves, sábado
   $$
   select net.http_post(
     url := 'https://<project-ref>.supabase.co/functions/v1/cron-aviso-basura',
@@ -365,7 +365,7 @@ supabase functions deploy cron-resumen-mora-admin
 No necesita secrets nuevos — reutiliza `CRON_SECRET`, `RESEND_API_KEY` y `CORREO_REMITENTE` ya
 configurados para los otros cron jobs.
 
-### Programar (cada 2 días, 8:00 a.m. Colombia)
+### Programar (cada 2 días, 7:00 a.m. Colombia)
 
 En el SQL Editor (reemplazando `<project-ref>`, `<anon-key>` y `<cron-secret>` por los valores
 reales, igual que los otros cron jobs):
@@ -373,7 +373,7 @@ reales, igual que los otros cron jobs):
 ```sql
 select cron.schedule(
   'resumen-mora-admin-cada-2-dias',
-  '0 13 */2 * *',
+  '0 12 */2 * *',
   $$
   select net.http_post(
     url := 'https://<project-ref>.supabase.co/functions/v1/cron-resumen-mora-admin',
@@ -528,7 +528,7 @@ Cada acuerdo **nuevo** exige que el huésped lea y confirme los documentos activ
   después de abrirlo. Queda en `acuerdo_lecturas` (acuerdo, documento, fecha y hora, y el título y enlace tal como
   estaban). No puede editarse ni borrarse desde la app; el admin puede borrar una fila para pedirla de nuevo.
 - **Franja superior** en toda la app mientras falte algo (ámbar en plazo, roja vencido).
-- **Avisos:** los envía `cron-recordatorios-pago` (el mismo cron diario de las 8:00 a. m.) por notificación en la
+- **Avisos:** los envía `cron-recordatorios-pago` (el mismo cron diario de las 7:00 a. m.) por notificación en la
   app, correo, push y WhatsApp: todos los días durante el plazo y, vencido, cada 3 días mientras falte algo
   (`DIAS_ENTRE_AVISOS_VENCIDO`). El WhatsApp solo sale con autorización y número.
 - **Plantilla de WhatsApp** (*Utility*, idioma `es`, mismo pie y botón que las demás), nombre `lectura_pendiente`,
